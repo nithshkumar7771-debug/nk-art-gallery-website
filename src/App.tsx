@@ -1,3 +1,4 @@
+import { SpeedInsights } from '@vercel/speed-insights/react'
 import HouseAtmosphere from './components/HouseAtmosphere'
 import Sidebar from './components/Sidebar'
 import Hero from './components/Hero'
@@ -28,6 +29,7 @@ function App() {
         <ContactSection />
         <TrustStrip />
       </main>
+      <SpeedInsights />
     </div>
   )
 }
