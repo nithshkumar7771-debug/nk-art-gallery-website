@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink-950: #0a0806;
+  --color-ink-900: #120d09;
+  --color-ink-800: #1c140d;
+
+  --color-walnut-900: #2a1a10;
+  --color-walnut-700: #4a2f1c;
+  --color-walnut-500: #6b4526;
+
+  --color-gold-300: #f4de9c;
+  --color-gold-400: #e8cd7a;
+  --color-gold-500: #c9a227;
+  --color-gold-600: #a3801e;
+  --color-gold-700: #7c5f16;
+
+  --color-cream-100: #f7efdc;
+  --color-cream-300: #e4d3ac;
+
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-accent: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Jost", ui-sans-serif, system-ui, sans-serif;
+
+  --animate-particle-rise: particle-rise 11s ease-in infinite;
+  --animate-mouse-scroll: mouse-scroll 2s ease-in-out infinite;
+  --animate-shimmer: shimmer 2.4s ease-out 1.2s 1;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-ink-950);
+  color: var(--color-cream-100);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background-color: rgb(201 162 39 / 30%);
+  color: var(--color-cream-100);
+}
+
+/* --- Living room atmosphere --- */
+.room-wall {
+  background: linear-gradient(180deg, #2e2317 0%, #241a10 40%, #1c140c 72%, #170f09 100%);
+}
+
+.wall-texture {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.022) 0px,
+    rgba(255, 255, 255, 0.022) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: overlay;
+  opacity: 0.55;
+}
+
+.room-vignette {
+  background: radial-gradient(120% 90% at 50% 46%, transparent 48%, rgba(14, 10, 6, 0.32) 88%, rgba(8, 6, 4, 0.58) 100%);
+}
+
+.grain-overlay {
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.particle {
+  position: absolute;
+  bottom: -10px;
+  border-radius: 9999px;
+  background: var(--color-gold-400);
+  box-shadow: 0 0 6px 1px rgba(233, 197, 105, 0.6);
+}
+
+/* --- Photo-room scrims: dark enough at the bottom edge to host text, fully
+   transparent by mid-frame so the room photo itself stays unobstructed --- */
+.photo-scrim-bottom {
+  background: linear-gradient(
+    to top,
+    rgba(10, 8, 6, 0.9) 0%,
+    rgba(10, 8, 6, 0.58) 22%,
+    rgba(10, 8, 6, 0.2) 42%,
+    rgba(10, 8, 6, 0) 62%
+  );
+}
+
+.shimmer-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.35) 48%, transparent 66%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.mouse-indicator {
+  position: relative;
+  width: 20px;
+  height: 32px;
+  border: 1.5px solid rgba(228, 211, 172, 0.45);
+  border-radius: 10px;
+}
+
+.mouse-wheel {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  width: 3px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--color-gold-400);
+  transform: translateX(-50%);
+}
+
+@keyframes particle-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.8;
+  }
+  85% {
+    opacity: 0.3;
+  }
+  100% {
+    transform: translateY(-70vh);
+    opacity: 0;
+  }
+}
+@keyframes shimmer {
+  to {
+    transform: translateX(120%);
+  }
+}
+@keyframes mouse-scroll {
+  0% {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.3;
+  }
+  100% {
+    transform: translate(-50%, 12px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .particle,
+  .shimmer-sweep,
+  .mouse-wheel {
+    animation: none !important;
+  }
+}

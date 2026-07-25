@@ -1,0 +1,346 @@
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { motion } from 'motion/react'
+import emailjs from '@emailjs/browser'
+import { Icon } from './icons'
+import { FADE_UP, STAGGER_CONTAINER } from './motion'
+import { EMAILJS_PUBLIC_KEY, EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID } from '../config/emailjs'
+
+const FOCUS_RING =
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400 focus-visible:rounded-sm'
+
+const INPUT_CLASS =
+  'w-full rounded-sm border border-gold-500/30 bg-transparent px-4 py-3 font-sans text-sm text-cream-100 placeholder:text-cream-300/40 transition-colors duration-300 hover:border-gold-500/50 focus:border-gold-400 focus:outline-none'
+
+const PORTRAIT_TYPES = ['Single Portrait', 'Couple Portrait', 'Family Portrait', 'Pet Portrait', 'Custom Artwork']
+const PORTRAIT_SIZES = ['Small (A4)', 'Medium (A3)', 'Large (A2)', 'Custom Size']
+
+function PhoneIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M6.6 10.8a15.4 15.4 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.36 2.3.56 3.5.56a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.2.2 2.4.56 3.5a1 1 0 0 1-.25 1L6.6 10.8Z" />
+    </svg>
+  )
+}
+
+function ChatIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M12 3a8 8 0 0 0-7 12l-1 4 4-1a8 8 0 1 0 4-15Z" />
+    </svg>
+  )
+}
+
+function UploadIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M12 15V4M12 4 8 8M12 4l4 4" />
+      <path d="M4 15v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+    </svg>
+  )
+}
+
+function DiscussIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M4 5h16v11H8l-4 4V5Z" />
+    </svg>
+  )
+}
+
+function StepArrow() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 rotate-90 text-gold-500/50 lg:rotate-0" aria-hidden="true">
+      <path d="M9 5l7 7-7 7" />
+    </svg>
+  )
+}
+
+const PROCESS_STEPS: { icon: ReactNode; title: string; description: string }[] = [
+  { icon: <UploadIcon className="h-6 w-6" />, title: 'Share Photo', description: 'Send the photo you’d like turned into a portrait.' },
+  { icon: <DiscussIcon className="h-6 w-6" />, title: 'Discuss Details', description: 'We talk through size, style, and any special requests.' },
+  { icon: <Icon name="pencil" className="h-6 w-6" />, title: 'Artwork Begins', description: 'Your portrait is drawn entirely by hand, start to finish.' },
+  { icon: <Icon name="bag" className="h-6 w-6" />, title: 'Delivery', description: 'Your finished piece is carefully packed and delivered.' },
+]
+
+const FAQS: { question: string; answer: string }[] = [
+  {
+    question: 'How long does a portrait take?',
+    answer: 'Most portraits are completed within 7–14 business days, depending on the artwork size and level of detail.',
+  },
+  {
+    question: 'Do you deliver across India?',
+    answer: 'Yes. We securely deliver handcrafted portraits across Tamil Nadu and all parts of India.',
+  },
+  {
+    question: 'Can I request changes?',
+    answer: "Yes. A preview is shared before final completion, and minor revisions can be requested to ensure you're happy with the artwork.",
+  },
+  {
+    question: 'Which photos work best?',
+    answer: 'High-resolution, well-lit photos with clear facial details produce the best hand-drawn portraits.',
+  },
+  {
+    question: 'How do payments work?',
+    answer: 'Orders are confirmed after an advance payment. The remaining balance can be paid before dispatch of the completed artwork.',
+  },
+]
+
+function InfoRow({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
+  return (
+    <div className="flex items-start gap-4">
+      <span className="mt-0.5 text-gold-400">{icon}</span>
+      <div>
+        <p className="font-sans text-[10px] uppercase tracking-[0.18em] text-cream-300/50">{label}</p>
+        <p className="mt-1 whitespace-pre-line font-accent text-base text-cream-100/90">{value}</p>
+      </div>
+    </div>
+  )
+}
+
+function FAQItem({
+  question,
+  answer,
+  isOpen,
+  onToggle,
+}: {
+  question: string
+  answer: string
+  isOpen: boolean
+  onToggle: () => void
+}) {
+  return (
+    <div className="border-b border-cream-100/10">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={isOpen}
+        className={`flex w-full items-center justify-between gap-4 py-5 text-left ${FOCUS_RING}`}
+      >
+        <span className="font-accent text-base text-cream-100 sm:text-lg">{question}</span>
+        <span
+          aria-hidden="true"
+          className={`shrink-0 font-sans text-xl leading-none text-gold-400 transition-transform duration-300 ${isOpen ? 'rotate-45' : ''}`}
+        >
+          +
+        </span>
+      </button>
+      <div className={`grid overflow-hidden transition-all duration-300 ease-out ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+        <div className="min-h-0">
+          <p className="pb-5 font-accent text-sm text-cream-300/75 sm:text-base">{answer}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+type SubmitStatus = 'idle' | 'sending' | 'success' | 'error'
+
+export default function ContactSection() {
+  const [openFaq, setOpenFaq] = useState<number | null>(null)
+  const [status, setStatus] = useState<SubmitStatus>('idle')
+  const formRef = useRef<HTMLFormElement>(null)
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!formRef.current) return
+    setStatus('sending')
+    try {
+      await emailjs.sendForm(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, formRef.current, { publicKey: EMAILJS_PUBLIC_KEY })
+      setStatus('success')
+    } catch {
+      setStatus('error')
+    }
+  }
+
+  return (
+    <section id="contact" className="relative w-full scroll-mt-20 overflow-hidden px-6 py-24 sm:px-10 lg:px-16 lg:py-28">
+      <motion.div
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, margin: '-100px' }}
+        variants={STAGGER_CONTAINER}
+        className="mx-auto max-w-lg text-center"
+      >
+        <motion.p variants={FADE_UP} className="font-sans text-[11px] uppercase tracking-[0.35em] text-gold-400">
+          Let's Connect
+        </motion.p>
+        <motion.h2 variants={FADE_UP} className="mt-4 font-display text-[2rem] text-cream-100 sm:text-[2.5rem]">
+          Contact
+        </motion.h2>
+        <motion.p variants={FADE_UP} className="mx-auto mt-4 max-w-lg font-accent text-base text-cream-300/80 sm:text-lg">
+          Ready to commission a portrait, or just have a question? We'd love to hear from you.
+        </motion.p>
+      </motion.div>
+
+      {/* Info + Enquiry form */}
+      <div className="mx-auto mt-16 grid max-w-6xl gap-14 lg:grid-cols-2 lg:gap-16">
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: '-100px' }}
+          variants={STAGGER_CONTAINER}
+        >
+          <motion.h3 variants={FADE_UP} className="font-display text-xl text-cream-100 sm:text-2xl">
+            Get in Touch
+          </motion.h3>
+          <motion.div variants={FADE_UP} className="mt-7 space-y-6">
+            <InfoRow icon={<Icon name="home" className="h-5 w-5" />} label="Studio Address" value="Chennai, Tamil Nadu, India" />
+            <InfoRow icon={<PhoneIcon className="h-5 w-5" />} label="Phone Number" value="+91 95514 61004" />
+            <InfoRow icon={<Icon name="mail" className="h-5 w-5" />} label="Email Address" value="nithishkumar17771@gmail.com" />
+            <InfoRow
+              icon={<Icon name="clock" className="h-5 w-5" />}
+              label="Working Hours"
+              value={'Monday – Saturday\n10:00 AM – 7:00 PM\nSunday – By Appointment'}
+            />
+          </motion.div>
+          <motion.div variants={FADE_UP} className="mt-8 rounded-sm border border-gold-500/25 bg-gold-500/5 px-6 py-5">
+            <p className="font-accent text-base italic text-cream-100/90">"Every portrait begins with a conversation."</p>
+          </motion.div>
+
+          {/* WhatsApp card */}
+          <motion.div
+            variants={FADE_UP}
+            className="mt-8 flex items-center gap-4 rounded-sm border border-gold-500/25 px-6 py-5"
+          >
+            <ChatIcon className="h-7 w-7 shrink-0 text-gold-400" />
+            <div className="flex-1">
+              <p className="font-accent text-base text-cream-100">Need a faster response?</p>
+              <p className="font-accent text-sm text-cream-300/70">Chat directly on WhatsApp.</p>
+            </div>
+            <a
+              href="https://wa.me/919551461004?text=Hello%20NK%20Art%20Gallery,%20I%20would%20like%20to%20enquire%20about%20a%20custom%20portrait."
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`shrink-0 rounded-sm border border-gold-500/50 px-4 py-2 font-sans text-[10px] uppercase tracking-[0.16em] text-cream-100 transition-all duration-300 hover:bg-gold-500 hover:text-ink-950 ${FOCUS_RING}`}
+            >
+              Chat
+            </a>
+          </motion.div>
+        </motion.div>
+
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: '-100px' }}
+          variants={STAGGER_CONTAINER}
+        >
+          <motion.h3 variants={FADE_UP} className="font-display text-xl text-cream-100 sm:text-2xl">
+            Send an Enquiry
+          </motion.h3>
+
+          {status === 'success' ? (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mt-7 rounded-sm border border-gold-500/30 bg-gold-500/5 px-6 py-8 text-center"
+            >
+              <p className="font-display text-lg text-cream-100">Thank you</p>
+              <p className="mt-2 font-accent text-sm text-cream-300/75">
+                Your enquiry has been noted. We'll be in touch soon.
+              </p>
+            </motion.div>
+          ) : (
+            <motion.form ref={formRef} variants={FADE_UP} onSubmit={handleSubmit} className="mt-7 space-y-4">
+              <input required type="text" name="name" placeholder="Full Name" className={INPUT_CLASS} disabled={status === 'sending'} />
+              <input required type="tel" name="phone" placeholder="Phone Number" className={INPUT_CLASS} disabled={status === 'sending'} />
+              <input required type="email" name="email" placeholder="Email" className={INPUT_CLASS} disabled={status === 'sending'} />
+              <select required name="portraitType" defaultValue="" className={INPUT_CLASS} disabled={status === 'sending'}>
+                <option value="" disabled>
+                  Portrait Type
+                </option>
+                {PORTRAIT_TYPES.map((t) => (
+                  <option key={t} value={t} className="bg-ink-950">
+                    {t}
+                  </option>
+                ))}
+              </select>
+              <select required name="portraitSize" defaultValue="" className={INPUT_CLASS} disabled={status === 'sending'}>
+                <option value="" disabled>
+                  Portrait Size
+                </option>
+                {PORTRAIT_SIZES.map((s) => (
+                  <option key={s} value={s} className="bg-ink-950">
+                    {s}
+                  </option>
+                ))}
+              </select>
+              <textarea
+                required
+                name="message"
+                placeholder="Message"
+                rows={4}
+                className={`${INPUT_CLASS} resize-none`}
+                disabled={status === 'sending'}
+              />
+
+              {status === 'error' && (
+                <p className="font-accent text-sm text-red-400/90">
+                  Something went wrong sending your enquiry. Please try again, or reach out directly via phone or WhatsApp.
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={status === 'sending'}
+                className={`w-full rounded-sm bg-gold-500 px-7 py-3 font-sans text-[10.5px] font-medium uppercase tracking-[0.2em] text-ink-950 transition-all duration-300 hover:bg-gold-400 hover:shadow-[0_0_30px_-5px_rgba(201,162,39,0.6)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-gold-500 disabled:hover:shadow-none ${FOCUS_RING}`}
+              >
+                {status === 'sending' ? 'Sending…' : 'Begin Your Commission'}
+              </button>
+            </motion.form>
+          )}
+        </motion.div>
+      </div>
+
+      {/* Commission Process */}
+      <motion.div
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, margin: '-100px' }}
+        variants={STAGGER_CONTAINER}
+        className="mx-auto mt-24 max-w-5xl text-center"
+      >
+        <motion.h3 variants={FADE_UP} className="font-display text-xl text-cream-100 sm:text-2xl">
+          Commission Process
+        </motion.h3>
+        <motion.div variants={FADE_UP} className="mt-10 flex flex-col items-center gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-4">
+          {PROCESS_STEPS.map((step, i) => (
+            <div key={step.title} className="flex flex-col items-center gap-6 lg:flex-row">
+              <div className="flex max-w-[180px] flex-col items-center gap-3 text-center">
+                <div className="flex h-14 w-14 items-center justify-center rounded-full border border-gold-500/30 bg-gold-500/5 text-gold-400">
+                  {step.icon}
+                </div>
+                <p className="font-display text-base text-cream-100">{step.title}</p>
+                <p className="font-accent text-[13px] leading-snug text-cream-300/65">{step.description}</p>
+              </div>
+              {i < PROCESS_STEPS.length - 1 && <StepArrow />}
+            </div>
+          ))}
+        </motion.div>
+      </motion.div>
+
+      {/* FAQ */}
+      <motion.div
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, margin: '-100px' }}
+        variants={STAGGER_CONTAINER}
+        className="mx-auto mt-24 max-w-2xl"
+      >
+        <motion.h3 variants={FADE_UP} className="text-center font-display text-xl text-cream-100 sm:text-2xl">
+          Frequently Asked Questions
+        </motion.h3>
+        <motion.div variants={FADE_UP} className="mt-8">
+          {FAQS.map((faq, i) => (
+            <FAQItem
+              key={faq.question}
+              question={faq.question}
+              answer={faq.answer}
+              isOpen={openFaq === i}
+              onToggle={() => setOpenFaq(openFaq === i ? null : i)}
+            />
+          ))}
+        </motion.div>
+      </motion.div>
+    </section>
+  )
+}

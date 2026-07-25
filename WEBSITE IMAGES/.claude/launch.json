@@ -1,0 +1,16 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "nk-art-gallery-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:\\Users\\niths\\nk-art-gallery-www",
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    }
+  ]
+}
