@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://nk-art-gallery-website.vercel.app/sitemap.xml
