@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { motion } from 'motion/react'
 import logo from '../assets/nk-logo-gold.png'
 import { Icon, type IconName } from './icons'
+import { EASE_LUXE } from './motion'
 
 const NAV_ITEMS: { label: string; id: string; icon: IconName }[] = [
   { label: 'Living Room', id: 'living-room', icon: 'sofa' },
@@ -27,16 +29,6 @@ const SOCIAL_ICONS = [
     ),
   },
   {
-    label: 'YouTube',
-    href: '#contact',
-    path: (
-      <>
-        <rect x="3" y="6" width="18" height="12" rx="3" />
-        <path d="M10 9.5v5l4.5-2.5Z" fill="currentColor" stroke="none" />
-      </>
-    ),
-  },
-  {
     label: 'WhatsApp',
     href: 'https://wa.me/919551461004?text=Hello%20NK%20Art%20Gallery,%20I%20would%20like%20to%20enquire%20about%20a%20custom%20portrait.',
     path: <path d="M12 3a8 8 0 0 0-7 12l-1 4 4-1a8 8 0 1 0 4-15Z" />,
@@ -44,7 +36,7 @@ const SOCIAL_ICONS = [
 ] as const
 
 const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400 focus-visible:rounded-sm'
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-400 focus-visible:rounded-sm'
 
 /** Highlights whichever room section currently owns the most viewport space. */
 function useActiveSection(ids: string[]) {
@@ -80,7 +72,15 @@ function useActiveSection(ids: string[]) {
   return activeId
 }
 
-function NavList({ activeId, onNavigate }: { activeId: string; onNavigate?: () => void }) {
+function NavList({
+  activeId,
+  onNavigate,
+  indicatorLayoutId,
+}: {
+  activeId: string
+  onNavigate?: () => void
+  indicatorLayoutId: string
+}) {
   return (
     <ul className="flex flex-col gap-0.5">
       {NAV_ITEMS.map((item) => {
@@ -91,14 +91,26 @@ function NavList({ activeId, onNavigate }: { activeId: string; onNavigate?: () =
               href={`#${item.id}`}
               onClick={onNavigate}
               aria-current={isActive ? 'true' : undefined}
-              className={`group flex items-center gap-3 rounded-sm px-3 py-2.5 font-sans text-[13px] uppercase tracking-[0.14em] transition-colors duration-200 ${FOCUS_RING} ${
-                isActive ? 'bg-gold-500/10 text-gold-300' : 'text-cream-300/80 hover:bg-cream-100/5 hover:text-cream-100'
+              className={`group relative flex items-center gap-3 rounded-sm px-3 py-2.5 font-sans text-[13px] uppercase tracking-[0.14em] transition-colors duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:bg-gold-500/10 ${FOCUS_RING} ${
+                isActive ? 'text-gold-300' : 'text-cream-300/80 hover:bg-cream-100/5 hover:text-cream-100'
               }`}
             >
-              <span className={isActive ? 'text-gold-400' : 'text-cream-300/50 group-hover:text-gold-400/80'}>
+              {isActive && (
+                <motion.span
+                  layoutId={indicatorLayoutId}
+                  transition={{ duration: 0.3, ease: EASE_LUXE }}
+                  className="absolute inset-0 -z-10 rounded-sm bg-gold-500/10"
+                  aria-hidden="true"
+                />
+              )}
+              <span
+                className={`relative transition-colors duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  isActive ? 'text-gold-400' : 'text-cream-300/50 group-hover:text-gold-400/80'
+                }`}
+              >
                 <Icon name={item.icon} />
               </span>
-              {item.label}
+              <span className="relative">{item.label}</span>
             </a>
           </li>
         )
@@ -113,7 +125,7 @@ function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
       <a
         href="#contact"
         onClick={onNavigate}
-        className={`flex items-center justify-center gap-2 rounded-sm bg-gold-500 px-4 py-2.5 font-sans text-[11px] font-medium uppercase tracking-[0.18em] text-ink-950 transition-colors duration-200 hover:bg-gold-400 ${FOCUS_RING}`}
+        className={`flex items-center justify-center gap-2 rounded-sm bg-gold-500 px-4 py-2.5 font-sans text-[11px] font-medium uppercase tracking-[0.18em] text-ink-950 transition-[background-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-gold-400 hover:shadow-[0_0_30px_-5px_rgba(201,162,39,0.6)] active:translate-y-0 active:scale-[0.98] active:duration-150 ${FOCUS_RING}`}
       >
         Enquire Now
       </a>
@@ -127,7 +139,7 @@ function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
               onClick={onNavigate}
               aria-label={s.label}
               {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-              className={`text-cream-300/50 transition-colors duration-200 hover:text-gold-400 ${FOCUS_RING}`}
+              className={`text-cream-300/50 transition-[color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-gold-400 active:scale-90 ${FOCUS_RING}`}
             >
               <svg
                 viewBox="0 0 24 24"
@@ -169,7 +181,7 @@ export default function Sidebar() {
           </span>
         </a>
         <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 py-2">
-          <NavList activeId={activeId} />
+          <NavList activeId={activeId} indicatorLayoutId="desktop-active-nav-indicator" />
         </nav>
         <SidebarFooter />
       </aside>
@@ -187,7 +199,7 @@ export default function Sidebar() {
           onClick={() => setMenuOpen((v) => !v)}
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={menuOpen}
-          className={`flex h-9 w-9 flex-col items-center justify-center gap-[5px] ${FOCUS_RING}`}
+          className={`flex h-9 w-9 flex-col items-center justify-center gap-[5px] transition-transform duration-150 active:scale-90 ${FOCUS_RING}`}
         >
           <span className={`h-px w-5 bg-gold-400 transition-transform duration-300 ${menuOpen ? 'translate-y-[6px] rotate-45' : ''}`} />
           <span className={`h-px w-5 bg-gold-400 transition-opacity duration-300 ${menuOpen ? 'opacity-0' : 'opacity-100'}`} />
@@ -203,7 +215,7 @@ export default function Sidebar() {
       >
         <div className="h-16 shrink-0" />
         <nav aria-label="Primary" className="flex-1 overflow-y-auto px-5 py-4">
-          <NavList activeId={activeId} onNavigate={() => setMenuOpen(false)} />
+          <NavList activeId={activeId} onNavigate={() => setMenuOpen(false)} indicatorLayoutId="mobile-active-nav-indicator" />
         </nav>
         <SidebarFooter onNavigate={() => setMenuOpen(false)} />
       </div>

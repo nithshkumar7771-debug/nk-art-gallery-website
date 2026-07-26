@@ -3,30 +3,39 @@ import studioWebp640 from '../assets/rooms/studio-640.webp'
 import studioWebp1024 from '../assets/rooms/studio-1024.webp'
 import studioWebp1536 from '../assets/rooms/studio-1536.webp'
 import studioJpg1536 from '../assets/rooms/studio-1536.jpg'
-import { EASE_LUXE, FADE_UP, STAGGER_CONTAINER } from './motion'
+import { FADE_UP, fadeInOnLoad, IMAGE_REVEAL, STAGGER_CONTAINER } from './motion'
 
 export default function StudioSection() {
   return (
     <section id="studio" className="relative w-full scroll-mt-20 overflow-hidden bg-ink-950">
       <div className="group relative aspect-[2776/1536] w-full overflow-hidden">
-        <picture>
-          <source
-            type="image/webp"
-            srcSet={`${studioWebp640} 640w, ${studioWebp1024} 1024w, ${studioWebp1536} 1536w`}
-            sizes="100vw"
-          />
-          <motion.img
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true, margin: '-80px' }}
-            transition={{ duration: 1.2, ease: EASE_LUXE }}
-            src={studioJpg1536}
-            alt="Luxury NK Art Gallery studio workspace featuring a professional artist's desk, easel displaying a graphite portrait, premium drawing tools, warm ambient lighting, wooden interior, decorative plants, and the NK ART GALLERY logo."
-            className="h-full w-full object-cover transition-transform duration-[1200ms] ease-out will-change-transform group-hover:scale-[1.015]"
-            loading="lazy"
-            decoding="async"
-          />
-        </picture>
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: '-80px' }}
+          variants={IMAGE_REVEAL}
+          className="h-full w-full"
+        >
+          <picture>
+            <source
+              type="image/webp"
+              srcSet={`${studioWebp640} 640w, ${studioWebp1024} 1024w, ${studioWebp1536} 1536w`}
+              sizes="100vw"
+            />
+            <img
+              ref={fadeInOnLoad}
+              onLoad={(e) => {
+                e.currentTarget.style.opacity = '1'
+              }}
+              style={{ opacity: 0, transition: 'opacity 0.6s ease-out' }}
+              src={studioJpg1536}
+              alt="Luxury NK Art Gallery studio workspace featuring a professional artist's desk, easel displaying a graphite portrait, premium drawing tools, warm ambient lighting, wooden interior, decorative plants, and the NK ART GALLERY logo."
+              className="h-full w-full object-cover transition-transform duration-[1200ms] ease-out will-change-transform group-hover:scale-[1.015]"
+              loading="lazy"
+              decoding="async"
+            />
+          </picture>
+        </motion.div>
       </div>
 
       <motion.div

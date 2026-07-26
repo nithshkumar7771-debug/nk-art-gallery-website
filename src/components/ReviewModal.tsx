@@ -4,7 +4,7 @@ import type { Review } from '../data/reviews'
 import { EASE_LUXE } from './motion'
 
 const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400 focus-visible:rounded-sm'
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-400 focus-visible:rounded-sm'
 
 const FOCUSABLE_SELECTOR = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
@@ -78,7 +78,7 @@ export default function ReviewModal({ review, onClose }: { review: Review | null
               type="button"
               onClick={onClose}
               aria-label="Close review"
-              className={`absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full text-cream-300/60 transition-colors duration-200 hover:text-gold-400 ${FOCUS_RING}`}
+              className={`absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full text-cream-300/60 transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-gold-400 ${FOCUS_RING}`}
             >
               <svg
                 viewBox="0 0 24 24"

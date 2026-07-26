@@ -3,7 +3,7 @@ import coupleWebp640 from '../assets/rooms/couple-room-640.webp'
 import coupleWebp1024 from '../assets/rooms/couple-room-1024.webp'
 import coupleWebp1536 from '../assets/rooms/couple-room-1536.webp'
 import coupleJpg1536 from '../assets/rooms/couple-room-1536.jpg'
-import { EASE_LUXE, FADE_UP, STAGGER_CONTAINER } from './motion'
+import { FADE_UP, fadeInOnLoad, IMAGE_REVEAL, STAGGER_CONTAINER } from './motion'
 
 const FOCUS_RING =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-400 focus-visible:rounded-sm'
@@ -12,24 +12,33 @@ export default function CoupleRoomSection() {
   return (
     <section id="couple-room" className="relative w-full scroll-mt-20 overflow-hidden bg-ink-950">
       <div className="group relative aspect-[3/2] w-full overflow-hidden">
-        <picture>
-          <source
-            type="image/webp"
-            srcSet={`${coupleWebp640} 640w, ${coupleWebp1024} 1024w, ${coupleWebp1536} 1536w`}
-            sizes="100vw"
-          />
-          <motion.img
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true, margin: '-80px' }}
-            transition={{ duration: 1.2, ease: EASE_LUXE }}
-            src={coupleJpg1536}
-            alt="A cozy couple room with two framed graphite portraits above a leather sofa — a bride and groom embracing, and a groom adjusting his cufflink — beside a lit fireplace, bookshelf, and a coffee table with an open sketchbook and pencils."
-            className="h-full w-full object-cover transition-transform duration-[1200ms] ease-out will-change-transform group-hover:scale-[1.015]"
-            loading="lazy"
-            decoding="async"
-          />
-        </picture>
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: '-80px' }}
+          variants={IMAGE_REVEAL}
+          className="h-full w-full"
+        >
+          <picture>
+            <source
+              type="image/webp"
+              srcSet={`${coupleWebp640} 640w, ${coupleWebp1024} 1024w, ${coupleWebp1536} 1536w`}
+              sizes="100vw"
+            />
+            <img
+              ref={fadeInOnLoad}
+              onLoad={(e) => {
+                e.currentTarget.style.opacity = '1'
+              }}
+              style={{ opacity: 0, transition: 'opacity 0.6s ease-out' }}
+              src={coupleJpg1536}
+              alt="A cozy couple room with two framed graphite portraits above a leather sofa — a bride and groom embracing, and a groom adjusting his cufflink — beside a lit fireplace, bookshelf, and a coffee table with an open sketchbook and pencils."
+              className="h-full w-full object-cover transition-transform duration-[1200ms] ease-out will-change-transform group-hover:scale-[1.015]"
+              loading="lazy"
+              decoding="async"
+            />
+          </picture>
+        </motion.div>
       </div>
 
       <motion.div
@@ -52,7 +61,7 @@ export default function CoupleRoomSection() {
         <motion.div variants={FADE_UP} className="mt-7">
           <a
             href="#order-desk"
-            className={`inline-block rounded-sm bg-gold-500 px-7 py-3 font-sans text-[10.5px] font-medium uppercase tracking-[0.2em] text-ink-950 transition-all duration-300 hover:bg-gold-400 hover:shadow-[0_0_30px_-5px_rgba(201,162,39,0.6)] ${FOCUS_RING}`}
+            className={`inline-block rounded-sm bg-gold-500 px-7 py-3 font-sans text-[10.5px] font-medium uppercase tracking-[0.2em] text-ink-950 transition-[background-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-gold-400 hover:shadow-[0_0_30px_-5px_rgba(201,162,39,0.6)] active:translate-y-0 active:scale-[0.98] active:duration-150 ${FOCUS_RING}`}
           >
             Commission Yours
           </a>

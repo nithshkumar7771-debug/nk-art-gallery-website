@@ -3,7 +3,7 @@ import livingWebp640 from '../assets/rooms/living-room-640.webp'
 import livingWebp1024 from '../assets/rooms/living-room-1024.webp'
 import livingWebp1536 from '../assets/rooms/living-room-1536.webp'
 import livingJpg1536 from '../assets/rooms/living-room-1536.jpg'
-import { EASE_LUXE, FADE_UP } from './motion'
+import { FADE_UP, IMAGE_REVEAL } from './motion'
 
 // Above-the-fold entrance gets its own, longer initial delay (lets the photo
 // fade in first) — every other (scroll-triggered) section uses the shared
@@ -44,7 +44,7 @@ function HeroCopy() {
       >
         <a
           href="#family-room"
-          className={`group inline-flex w-full items-center justify-center gap-2 rounded-sm bg-gold-500 px-7 py-3 font-sans text-[10.5px] font-medium uppercase tracking-[0.2em] text-ink-950 transition-all duration-300 hover:bg-gold-400 hover:shadow-[0_0_30px_-5px_rgba(201,162,39,0.6)] sm:w-auto ${FOCUS_RING}`}
+          className={`group inline-flex w-full items-center justify-center gap-2 rounded-sm bg-gold-500 px-7 py-3 font-sans text-[10.5px] font-medium uppercase tracking-[0.2em] text-ink-950 transition-[background-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-gold-400 hover:shadow-[0_0_30px_-5px_rgba(201,162,39,0.6)] active:translate-y-0 active:scale-[0.98] active:duration-150 sm:w-auto ${FOCUS_RING}`}
         >
           View the Gallery
           <svg
@@ -58,7 +58,7 @@ function HeroCopy() {
         </a>
         <a
           href="#order-desk"
-          className={`w-full rounded-sm border border-cream-100/40 px-7 py-3 text-center font-sans text-[10.5px] uppercase tracking-[0.2em] text-cream-100 backdrop-blur-[2px] transition-all duration-300 hover:border-gold-400/70 hover:text-gold-300 sm:w-auto ${FOCUS_RING}`}
+          className={`w-full rounded-sm border border-cream-100/40 px-7 py-3 text-center font-sans text-[10.5px] uppercase tracking-[0.2em] text-cream-100 backdrop-blur-[2px] transition-[border-color,color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-gold-400/70 hover:text-gold-300 active:translate-y-0 active:scale-[0.98] active:duration-150 sm:w-auto ${FOCUS_RING}`}
         >
           Commission Yours
         </a>
@@ -81,9 +81,9 @@ export default function Hero() {
               sizes="100vw"
             />
             <motion.img
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 1.2, ease: EASE_LUXE }}
+              initial="hidden"
+              animate="visible"
+              variants={IMAGE_REVEAL}
               src={livingJpg1536}
               alt="A warm, softly lit living room with four framed graphite portraits — a woman in profile, an embracing couple, a laughing baby, and a dog — displayed above a sofa, beside a floor lamp and potted plant, with an archway leading to a hallway of further portraits."
               className="absolute inset-0 h-full w-full object-cover"

@@ -10,7 +10,7 @@ import reviewsMp4 from '../assets/rooms/reviews-lounge.mp4'
 import { FADE_UP, STAGGER_CONTAINER } from './motion'
 
 const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400 focus-visible:rounded-sm'
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-400 focus-visible:rounded-sm'
 
 /**
  * Percentages are mapped to the frames' actual on-screen positions,
@@ -50,7 +50,7 @@ export default function ReviewsLoungeSection() {
             >
               <span
                 aria-hidden="true"
-                className="absolute -inset-1.5 rounded-sm opacity-0 shadow-[0_0_28px_6px_rgba(201,162,39,0.4)] transition-opacity duration-300 will-change-[opacity] group-hover:opacity-100 group-focus-visible:opacity-100"
+                className="absolute -inset-1.5 rounded-sm opacity-0 shadow-[0_0_28px_6px_rgba(201,162,39,0.4)] transition-opacity duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[opacity] group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100"
               />
             </button>
           ))}

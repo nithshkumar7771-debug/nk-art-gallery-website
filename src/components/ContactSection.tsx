@@ -6,13 +6,24 @@ import { FADE_UP, STAGGER_CONTAINER } from './motion'
 import { EMAILJS_PUBLIC_KEY, EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID } from '../config/emailjs'
 
 const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400 focus-visible:rounded-sm'
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-400 focus-visible:rounded-sm'
 
 const INPUT_CLASS =
-  'w-full rounded-sm border border-gold-500/30 bg-transparent px-4 py-3 font-sans text-sm text-cream-100 placeholder:text-cream-300/40 transition-colors duration-300 hover:border-gold-500/50 focus:border-gold-400 focus:outline-none'
+  'w-full rounded-sm border border-gold-500/30 bg-transparent px-4 py-3 font-sans text-sm text-cream-100 placeholder:text-cream-300/40 transition-[border-color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-gold-500/50 focus:border-gold-400 focus:shadow-[0_0_12px_rgba(201,162,39,0.25)] focus:outline-none'
 
 const PORTRAIT_TYPES = ['Single Portrait', 'Couple Portrait', 'Family Portrait', 'Pet Portrait', 'Custom Artwork']
 const PORTRAIT_SIZES = ['Small (A4)', 'Medium (A3)', 'Large (A2)', 'Custom Size']
+
+const MESSAGE_MAX_LENGTH = 500
+
+const FIELD_MESSAGES: Record<string, { missing: string; invalid?: string }> = {
+  name: { missing: 'Please enter your name.' },
+  phone: { missing: 'Please provide your phone number.' },
+  email: { missing: 'Please enter your email address.', invalid: 'Please enter a valid email address.' },
+  portraitType: { missing: 'Please select a portrait type.' },
+  portraitSize: { missing: 'Please select a portrait size.' },
+  message: { missing: 'Please enter your message.' },
+}
 
 function PhoneIcon({ className }: { className?: string }) {
   return (
@@ -114,17 +125,17 @@ function FAQItem({
         type="button"
         onClick={onToggle}
         aria-expanded={isOpen}
-        className={`flex w-full items-center justify-between gap-4 py-5 text-left ${FOCUS_RING}`}
+        className={`flex w-full items-center justify-between gap-4 py-5 text-left transition-colors duration-200 active:bg-gold-500/5 ${FOCUS_RING}`}
       >
         <span className="font-accent text-base text-cream-100 sm:text-lg">{question}</span>
         <span
           aria-hidden="true"
-          className={`shrink-0 font-sans text-xl leading-none text-gold-400 transition-transform duration-300 ${isOpen ? 'rotate-45' : ''}`}
+          className={`shrink-0 font-sans text-xl leading-none text-gold-400 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${isOpen ? 'rotate-45' : ''}`}
         >
           +
         </span>
       </button>
-      <div className={`grid overflow-hidden transition-all duration-300 ease-out ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+      <div className={`grid overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
         <div className="min-h-0">
           <p className="pb-5 font-accent text-sm text-cream-300/75 sm:text-base">{answer}</p>
         </div>
@@ -138,19 +149,54 @@ type SubmitStatus = 'idle' | 'sending' | 'success' | 'error'
 export default function ContactSection() {
   const [openFaq, setOpenFaq] = useState<number | null>(null)
   const [status, setStatus] = useState<SubmitStatus>('idle')
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [messageLength, setMessageLength] = useState(0)
   const formRef = useRef<HTMLFormElement>(null)
+
+  function clearError(name: string) {
+    setErrors((prev) => {
+      if (!(name in prev)) return prev
+      const next = { ...prev }
+      delete next[name]
+      return next
+    })
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!formRef.current) return
+    const form = formRef.current
+    if (!form) return
+
+    const newErrors: Record<string, string> = {}
+    let firstInvalid: HTMLElement | null = null
+
+    for (const el of Array.from(form.elements)) {
+      if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement)) continue
+      const messages = FIELD_MESSAGES[el.name]
+      if (!messages) continue
+      if (!el.validity.valid) {
+        newErrors[el.name] = el.validity.typeMismatch && messages.invalid ? messages.invalid : messages.missing
+        if (!firstInvalid) firstInvalid = el
+      }
+    }
+
+    if (firstInvalid) {
+      setErrors(newErrors)
+      firstInvalid.focus()
+      return
+    }
+
+    setErrors({})
     setStatus('sending')
     try {
-      await emailjs.sendForm(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, formRef.current, { publicKey: EMAILJS_PUBLIC_KEY })
+      await emailjs.sendForm(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, form, { publicKey: EMAILJS_PUBLIC_KEY })
       setStatus('success')
     } catch {
       setStatus('error')
     }
   }
+
+  const messageRemaining = MESSAGE_MAX_LENGTH - messageLength
 
   return (
     <section id="contact" className="relative w-full scroll-mt-20 overflow-hidden px-6 py-24 sm:px-10 lg:px-16 lg:py-28">
@@ -211,7 +257,7 @@ export default function ContactSection() {
               href="https://wa.me/919551461004?text=Hello%20NK%20Art%20Gallery,%20I%20would%20like%20to%20enquire%20about%20a%20custom%20portrait."
               target="_blank"
               rel="noopener noreferrer"
-              className={`shrink-0 rounded-sm border border-gold-500/50 px-4 py-2 font-sans text-[10px] uppercase tracking-[0.16em] text-cream-100 transition-all duration-300 hover:bg-gold-500 hover:text-ink-950 ${FOCUS_RING}`}
+              className={`shrink-0 rounded-sm border border-gold-500/50 px-4 py-2 font-sans text-[10px] uppercase tracking-[0.16em] text-cream-100 transition-[background-color,color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-gold-500 hover:text-ink-950 active:translate-y-0 active:scale-[0.98] active:duration-150 ${FOCUS_RING}`}
             >
               Chat
             </a>
@@ -234,44 +280,158 @@ export default function ContactSection() {
               animate={{ opacity: 1, y: 0 }}
               className="mt-7 rounded-sm border border-gold-500/30 bg-gold-500/5 px-6 py-8 text-center"
             >
-              <p className="font-display text-lg text-cream-100">Thank you</p>
+              <p className="font-display text-lg text-cream-100">Thank you for contacting NK Art Gallery.</p>
               <p className="mt-2 font-accent text-sm text-cream-300/75">
-                Your enquiry has been noted. We'll be in touch soon.
+                Your enquiry has been received successfully. We'll review your requirements and get back to you as
+                soon as possible.
               </p>
             </motion.div>
           ) : (
-            <motion.form ref={formRef} variants={FADE_UP} onSubmit={handleSubmit} className="mt-7 space-y-4">
-              <input required type="text" name="name" placeholder="Full Name" className={INPUT_CLASS} disabled={status === 'sending'} />
-              <input required type="tel" name="phone" placeholder="Phone Number" className={INPUT_CLASS} disabled={status === 'sending'} />
-              <input required type="email" name="email" placeholder="Email" className={INPUT_CLASS} disabled={status === 'sending'} />
-              <select required name="portraitType" defaultValue="" className={INPUT_CLASS} disabled={status === 'sending'}>
-                <option value="" disabled>
-                  Portrait Type
-                </option>
-                {PORTRAIT_TYPES.map((t) => (
-                  <option key={t} value={t} className="bg-ink-950">
-                    {t}
+            <motion.form ref={formRef} variants={FADE_UP} onSubmit={handleSubmit} noValidate className="mt-7 space-y-4">
+              <div>
+                <input
+                  required
+                  type="text"
+                  id="contact-name"
+                  name="name"
+                  placeholder="Full Name"
+                  className={INPUT_CLASS}
+                  disabled={status === 'sending'}
+                  aria-invalid={errors.name ? true : undefined}
+                  aria-describedby={errors.name ? 'contact-name-error' : undefined}
+                  onChange={() => clearError('name')}
+                />
+                {errors.name && (
+                  <p id="contact-name-error" role="alert" className="mt-1.5 font-accent text-xs text-red-400/90">
+                    {errors.name}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <input
+                  required
+                  type="tel"
+                  id="contact-phone"
+                  name="phone"
+                  placeholder="Phone Number"
+                  className={INPUT_CLASS}
+                  disabled={status === 'sending'}
+                  aria-invalid={errors.phone ? true : undefined}
+                  aria-describedby={errors.phone ? 'contact-phone-error' : undefined}
+                  onChange={() => clearError('phone')}
+                />
+                {errors.phone && (
+                  <p id="contact-phone-error" role="alert" className="mt-1.5 font-accent text-xs text-red-400/90">
+                    {errors.phone}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <input
+                  required
+                  type="email"
+                  id="contact-email"
+                  name="email"
+                  placeholder="Email"
+                  className={INPUT_CLASS}
+                  disabled={status === 'sending'}
+                  aria-invalid={errors.email ? true : undefined}
+                  aria-describedby={errors.email ? 'contact-email-error' : undefined}
+                  onChange={() => clearError('email')}
+                />
+                {errors.email && (
+                  <p id="contact-email-error" role="alert" className="mt-1.5 font-accent text-xs text-red-400/90">
+                    {errors.email}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <select
+                  required
+                  id="contact-portrait-type"
+                  name="portraitType"
+                  defaultValue=""
+                  className={INPUT_CLASS}
+                  disabled={status === 'sending'}
+                  aria-invalid={errors.portraitType ? true : undefined}
+                  aria-describedby={errors.portraitType ? 'contact-portrait-type-error' : undefined}
+                  onChange={() => clearError('portraitType')}
+                >
+                  <option value="" disabled>
+                    Portrait Type
                   </option>
-                ))}
-              </select>
-              <select required name="portraitSize" defaultValue="" className={INPUT_CLASS} disabled={status === 'sending'}>
-                <option value="" disabled>
-                  Portrait Size
-                </option>
-                {PORTRAIT_SIZES.map((s) => (
-                  <option key={s} value={s} className="bg-ink-950">
-                    {s}
+                  {PORTRAIT_TYPES.map((t) => (
+                    <option key={t} value={t} className="bg-ink-950">
+                      {t}
+                    </option>
+                  ))}
+                </select>
+                {errors.portraitType && (
+                  <p id="contact-portrait-type-error" role="alert" className="mt-1.5 font-accent text-xs text-red-400/90">
+                    {errors.portraitType}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <select
+                  required
+                  id="contact-portrait-size"
+                  name="portraitSize"
+                  defaultValue=""
+                  className={INPUT_CLASS}
+                  disabled={status === 'sending'}
+                  aria-invalid={errors.portraitSize ? true : undefined}
+                  aria-describedby={errors.portraitSize ? 'contact-portrait-size-error' : undefined}
+                  onChange={() => clearError('portraitSize')}
+                >
+                  <option value="" disabled>
+                    Portrait Size
                   </option>
-                ))}
-              </select>
-              <textarea
-                required
-                name="message"
-                placeholder="Message"
-                rows={4}
-                className={`${INPUT_CLASS} resize-none`}
-                disabled={status === 'sending'}
-              />
+                  {PORTRAIT_SIZES.map((s) => (
+                    <option key={s} value={s} className="bg-ink-950">
+                      {s}
+                    </option>
+                  ))}
+                </select>
+                {errors.portraitSize && (
+                  <p id="contact-portrait-size-error" role="alert" className="mt-1.5 font-accent text-xs text-red-400/90">
+                    {errors.portraitSize}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <textarea
+                  required
+                  id="contact-message"
+                  name="message"
+                  placeholder="Message"
+                  rows={4}
+                  maxLength={MESSAGE_MAX_LENGTH}
+                  className={`${INPUT_CLASS} resize-none`}
+                  disabled={status === 'sending'}
+                  aria-invalid={errors.message ? true : undefined}
+                  aria-describedby={errors.message ? 'contact-message-error' : undefined}
+                  onChange={(e) => {
+                    clearError('message')
+                    setMessageLength(e.target.value.length)
+                  }}
+                />
+                {errors.message && (
+                  <p id="contact-message-error" role="alert" className="mt-1.5 font-accent text-xs text-red-400/90">
+                    {errors.message}
+                  </p>
+                )}
+                {messageRemaining < 100 && (
+                  <p className="mt-1.5 text-right font-sans text-[11px] text-cream-300/50">
+                    {messageRemaining} character{messageRemaining === 1 ? '' : 's'} remaining
+                  </p>
+                )}
+              </div>
 
               {status === 'error' && (
                 <p className="font-accent text-sm text-red-400/90">
@@ -282,7 +442,7 @@ export default function ContactSection() {
               <button
                 type="submit"
                 disabled={status === 'sending'}
-                className={`w-full rounded-sm bg-gold-500 px-7 py-3 font-sans text-[10.5px] font-medium uppercase tracking-[0.2em] text-ink-950 transition-all duration-300 hover:bg-gold-400 hover:shadow-[0_0_30px_-5px_rgba(201,162,39,0.6)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-gold-500 disabled:hover:shadow-none ${FOCUS_RING}`}
+                className={`w-full rounded-sm bg-gold-500 px-7 py-3 font-sans text-[10.5px] font-medium uppercase tracking-[0.2em] text-ink-950 transition-[background-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-gold-400 hover:shadow-[0_0_30px_-5px_rgba(201,162,39,0.6)] active:translate-y-0 active:scale-[0.98] active:duration-150 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:bg-gold-500 disabled:hover:shadow-none disabled:active:scale-100 ${FOCUS_RING}`}
               >
                 {status === 'sending' ? 'Sending…' : 'Begin Your Commission'}
               </button>

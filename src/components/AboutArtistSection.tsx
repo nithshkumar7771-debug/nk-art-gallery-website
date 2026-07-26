@@ -1,22 +1,12 @@
 import { motion } from 'motion/react'
 import { Icon } from './icons'
-import { EASE_LUXE, FADE_UP, STAGGER_CONTAINER } from './motion'
+import { FADE_UP, IMAGE_REVEAL, STAGGER_CONTAINER } from './motion'
 import portraitWebp320 from '../assets/rooms/about-portrait-320.webp'
 import portraitWebp437 from '../assets/rooms/about-portrait-437.webp'
 import portraitJpg437 from '../assets/rooms/about-portrait-437.jpg'
 
 const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400 focus-visible:rounded-sm'
-
-/** Local to this section only — motion.ts stays frozen/untouched; these reuse its EASE_LUXE curve. */
-const SLIDE_FROM_LEFT = {
-  hidden: { opacity: 0, x: -40 },
-  visible: { opacity: 1, x: 0, transition: { duration: 1, ease: EASE_LUXE } },
-}
-const SLIDE_FROM_RIGHT = {
-  hidden: { opacity: 0, x: 40 },
-  visible: { opacity: 1, x: 0, transition: { duration: 1, ease: EASE_LUXE } },
-}
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-400 focus-visible:rounded-sm'
 
 const STATS = [
   { icon: 'pencil', value: '100+', label: 'Portraits' },
@@ -48,7 +38,7 @@ export default function AboutArtistSection() {
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, margin: '-100px' }}
-          variants={SLIDE_FROM_LEFT}
+          variants={FADE_UP}
           className="relative flex w-full items-center justify-center px-6 pt-16 sm:px-10 lg:w-[45%] lg:px-0 lg:pt-0"
         >
           <div
@@ -58,7 +48,8 @@ export default function AboutArtistSection() {
           <div className="relative aspect-[3/4] w-full max-w-sm lg:max-w-none lg:aspect-auto lg:h-full" style={edgeFade}>
             <picture>
               <source type="image/webp" srcSet={`${portraitWebp320} 320w, ${portraitWebp437} 437w`} sizes="(min-width: 1024px) 45vw, 384px" />
-              <img
+              <motion.img
+                variants={IMAGE_REVEAL}
                 src={portraitJpg437}
                 alt="Graphite pencil portrait of Nithish Kumar, founder and artist of NK Art Gallery, wearing glasses and a light button-up shirt."
                 className="h-full w-full object-cover"
@@ -77,7 +68,7 @@ export default function AboutArtistSection() {
           variants={STAGGER_CONTAINER}
           className="flex w-full flex-col items-center px-6 py-16 text-center sm:px-10 lg:w-[55%] lg:items-start lg:px-16 lg:py-0 lg:text-left"
         >
-          <motion.div variants={SLIDE_FROM_RIGHT} className="w-full">
+          <motion.div variants={FADE_UP} className="w-full">
             <p className="font-sans text-[11px] uppercase tracking-[0.35em] text-gold-400">About the Artist</p>
             <div className="mt-4">
               <Divider />
@@ -127,7 +118,7 @@ export default function AboutArtistSection() {
               href="https://www.instagram.com/nithishkumar_arts?igsh=MThyenVzZHFsdHV3cQ=="
               target="_blank"
               rel="noopener noreferrer"
-              className={`inline-flex items-center justify-center gap-2 rounded-sm border border-gold-500/50 px-6 py-3 font-sans text-[11px] uppercase tracking-[0.18em] text-cream-100 transition-all duration-300 hover:scale-[1.03] hover:bg-gold-500 hover:text-ink-950 ${FOCUS_RING}`}
+              className={`inline-flex items-center justify-center gap-2 rounded-sm border border-gold-500/50 px-6 py-3 font-sans text-[11px] uppercase tracking-[0.18em] text-cream-100 transition-[background-color,color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-gold-500 hover:text-ink-950 active:translate-y-0 active:scale-[0.98] active:duration-150 ${FOCUS_RING}`}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-4 w-4" aria-hidden="true">
                 <rect x="4" y="4" width="16" height="16" rx="5" />
@@ -140,7 +131,7 @@ export default function AboutArtistSection() {
               href="https://wa.me/919551461004?text=Hello%20NK%20Art%20Gallery,%20I%20would%20like%20to%20enquire%20about%20a%20custom%20portrait."
               target="_blank"
               rel="noopener noreferrer"
-              className={`inline-flex items-center justify-center gap-2 rounded-sm border border-gold-500/50 px-6 py-3 font-sans text-[11px] uppercase tracking-[0.18em] text-cream-100 transition-all duration-300 hover:scale-[1.03] hover:bg-gold-500 hover:text-ink-950 ${FOCUS_RING}`}
+              className={`inline-flex items-center justify-center gap-2 rounded-sm border border-gold-500/50 px-6 py-3 font-sans text-[11px] uppercase tracking-[0.18em] text-cream-100 transition-[background-color,color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-gold-500 hover:text-ink-950 active:translate-y-0 active:scale-[0.98] active:duration-150 ${FOCUS_RING}`}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-4 w-4" aria-hidden="true">
                 <path d="M12 3a8 8 0 0 0-7 12l-1 4 4-1a8 8 0 1 0 4-15Z" />

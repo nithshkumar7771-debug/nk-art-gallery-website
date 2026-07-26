@@ -29,6 +29,9 @@
 
 html {
   scroll-behavior: smooth;
+  background-color: var(--color-ink-950);
+  scrollbar-color: rgb(201 162 39 / 35%) var(--color-ink-950);
+  scrollbar-width: thin;
 }
 
 body {
@@ -36,11 +39,31 @@ body {
   color: var(--color-cream-100);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
 }
 
 ::selection {
   background-color: rgb(201 162 39 / 30%);
   color: var(--color-cream-100);
+}
+
+/* --- Premium scrollbar (WebKit/Blink) --- */
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-ink-950);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgb(201 162 39 / 35%);
+  border-radius: 9999px;
+  border: 2px solid var(--color-ink-950);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(201 162 39 / 55%);
 }
 
 /* --- Living room atmosphere --- */
@@ -154,6 +177,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .particle,
   .shimmer-sweep,
   .mouse-wheel {
