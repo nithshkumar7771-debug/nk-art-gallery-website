@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import emailjs from '@emailjs/browser'
 import { Icon } from './icons'
@@ -58,19 +58,71 @@ function DiscussIcon({ className }: { className?: string }) {
   )
 }
 
-function StepArrow() {
+function CheckIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 rotate-90 text-gold-500/50 lg:rotate-0" aria-hidden="true">
-      <path d="M9 5l7 7-7 7" />
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M5 13l4 4L19 7" />
     </svg>
   )
 }
 
-const PROCESS_STEPS: { icon: ReactNode; title: string; description: string }[] = [
-  { icon: <UploadIcon className="h-6 w-6" />, title: 'Share Photo', description: 'Send the photo you’d like turned into a portrait.' },
-  { icon: <DiscussIcon className="h-6 w-6" />, title: 'Discuss Details', description: 'We talk through size, style, and any special requests.' },
-  { icon: <Icon name="pencil" className="h-6 w-6" />, title: 'Artwork Begins', description: 'Your portrait is drawn entirely by hand, start to finish.' },
-  { icon: <Icon name="bag" className="h-6 w-6" />, title: 'Delivery', description: 'Your finished piece is carefully packed and delivered.' },
+function RemoveIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" className={className} aria-hidden="true">
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  )
+}
+
+const WHATSAPP_NUMBER = '919551461004'
+const WHATSAPP_DEFAULT_MESSAGE = 'Hello NK Art Gallery, I would like to enquire about a custom portrait.'
+
+function whatsappHref(message: string) {
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
+}
+
+function StepConnector() {
+  return (
+    <div
+      aria-hidden="true"
+      className="h-8 w-px shrink-0 bg-gradient-to-b from-gold-500/10 via-gold-500/45 to-gold-500/10 lg:h-px lg:w-12 lg:bg-gradient-to-r"
+    />
+  )
+}
+
+const PROCESS_STEPS: { icon: ReactNode; title: string; description: string; detail: string }[] = [
+  {
+    icon: <UploadIcon className="h-6 w-6" />,
+    title: 'Share Photo',
+    description: 'Send the photo you’d like turned into a portrait.',
+    detail: 'Takes a minute — attach it here or over WhatsApp.',
+  },
+  {
+    icon: <DiscussIcon className="h-6 w-6" />,
+    title: 'Discuss Details',
+    description: 'We talk through size, style, and any special requests.',
+    detail: 'Usually confirmed the same day.',
+  },
+  {
+    icon: <Icon name="pencil" className="h-6 w-6" />,
+    title: 'Artwork Begins',
+    description: 'Your portrait is drawn entirely by hand, start to finish.',
+    detail: '7–14 business days, depending on size and detail.',
+  },
+  {
+    icon: <Icon name="bag" className="h-6 w-6" />,
+    title: 'Delivery',
+    description: 'Your finished piece is carefully packed and delivered.',
+    detail: 'Shipped securely across India.',
+  },
+]
+
+const TRUST_INDICATORS = [
+  'Handmade Artwork',
+  'Premium Materials',
+  'Secure Packaging',
+  'India-wide Delivery',
+  'Personal Artist Support',
 ]
 
 const FAQS: { question: string; answer: string }[] = [
@@ -93,6 +145,14 @@ const FAQS: { question: string; answer: string }[] = [
   {
     question: 'How do payments work?',
     answer: 'Orders are confirmed after an advance payment. The remaining balance can be paid before dispatch of the completed artwork.',
+  },
+  {
+    question: 'Is my photo kept private and secure?',
+    answer: 'Yes. Any photo you share — through this form or over WhatsApp — is used only to create your portrait and is handled with the same care and privacy described throughout our site.',
+  },
+  {
+    question: 'Can I get a quick price estimate before filling out the form?',
+    answer: 'Yes — use "Attach reference photo" next to our WhatsApp card above to send your photo directly and get personalized guidance before committing to the full enquiry.',
   },
 ]
 
@@ -148,10 +208,19 @@ type SubmitStatus = 'idle' | 'sending' | 'success' | 'error'
 
 export default function ContactSection() {
   const [openFaq, setOpenFaq] = useState<number | null>(null)
+  const [openSteps, setOpenSteps] = useState<Set<number>>(new Set())
   const [status, setStatus] = useState<SubmitStatus>('idle')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [messageLength, setMessageLength] = useState(0)
+  const [quickQuoteFile, setQuickQuoteFile] = useState<File | null>(null)
+  const [quickQuotePreviewUrl, setQuickQuotePreviewUrl] = useState<string | null>(null)
+  const [canShareQuickQuoteFile, setCanShareQuickQuoteFile] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
+  const successRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (status === 'success') successRef.current?.focus()
+  }, [status])
 
   function clearError(name: string) {
     setErrors((prev) => {
@@ -161,6 +230,52 @@ export default function ContactSection() {
       return next
     })
   }
+
+  function toggleStep(index: number) {
+    setOpenSteps((prev) => {
+      const next = new Set(prev)
+      if (next.has(index)) next.delete(index)
+      else next.add(index)
+      return next
+    })
+  }
+
+  useEffect(() => {
+    if (!quickQuoteFile) {
+      setQuickQuotePreviewUrl(null)
+      return
+    }
+    const url = URL.createObjectURL(quickQuoteFile)
+    setQuickQuotePreviewUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [quickQuoteFile])
+
+  function handleQuickQuoteFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0] ?? null
+    setQuickQuoteFile(file)
+    setCanShareQuickQuoteFile(
+      !!file && typeof navigator !== 'undefined' && 'canShare' in navigator && navigator.canShare({ files: [file] }),
+    )
+  }
+
+  async function handleQuickQuoteChatClick(e: React.MouseEvent<HTMLAnchorElement>) {
+    if (quickQuoteFile && canShareQuickQuoteFile) {
+      e.preventDefault()
+      try {
+        await navigator.share({
+          files: [quickQuoteFile],
+          text: "Hi NK Art Gallery! I'd like a quick quote for a custom portrait — I've attached my reference photo.",
+        })
+      } catch {
+        // User cancelled the share sheet or it failed — no error UI needed.
+      }
+    }
+  }
+
+  const quickQuoteMessage = quickQuoteFile
+    ? `Hi NK Art Gallery! I'd like a quick quote for a custom portrait. I have a reference photo (${quickQuoteFile.name}) ready to send in this chat.`
+    : WHATSAPP_DEFAULT_MESSAGE
+  const quickQuoteHref = whatsappHref(quickQuoteMessage)
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -243,24 +358,66 @@ export default function ContactSection() {
             <p className="font-accent text-base italic text-cream-100/90">"Every portrait begins with a conversation."</p>
           </motion.div>
 
-          {/* WhatsApp card */}
+          {/* WhatsApp Quick Quote card */}
           <motion.div
             variants={FADE_UP}
-            className="mt-8 flex items-center gap-4 rounded-sm border border-gold-500/25 px-6 py-5"
+            className="mt-8 rounded-sm border border-gold-500/25 px-6 py-5"
           >
-            <ChatIcon className="h-7 w-7 shrink-0 text-gold-400" />
-            <div className="flex-1">
-              <p className="font-accent text-base text-cream-100">Need a faster response?</p>
-              <p className="font-accent text-sm text-cream-300/70">Chat directly on WhatsApp.</p>
+            <div className="flex items-center gap-4">
+              <ChatIcon className="h-7 w-7 shrink-0 text-gold-400" />
+              <div className="flex-1">
+                <p className="font-accent text-base text-cream-100">Want a quick quote?</p>
+                <p className="font-accent text-sm text-cream-300/70">Attach a reference photo and chat with us on WhatsApp.</p>
+              </div>
             </div>
-            <a
-              href="https://wa.me/919551461004?text=Hello%20NK%20Art%20Gallery,%20I%20would%20like%20to%20enquire%20about%20a%20custom%20portrait."
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`shrink-0 rounded-sm border border-gold-500/50 px-4 py-2 font-sans text-[10px] uppercase tracking-[0.16em] text-cream-100 transition-[background-color,color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-gold-500 hover:text-ink-950 active:translate-y-0 active:scale-[0.98] active:duration-150 ${FOCUS_RING}`}
-            >
-              Chat
-            </a>
+
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              {quickQuotePreviewUrl && quickQuoteFile ? (
+                <div className="flex items-center gap-2 rounded-sm border border-gold-500/25 bg-ink-950/40 py-1.5 pl-1.5 pr-3">
+                  <img src={quickQuotePreviewUrl} alt="" className="h-8 w-8 rounded-sm object-cover" />
+                  <span className="max-w-[120px] truncate font-sans text-[11px] text-cream-300/80">{quickQuoteFile.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => setQuickQuoteFile(null)}
+                    aria-label="Remove attached photo"
+                    className={`text-cream-300/50 transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-gold-400 ${FOCUS_RING}`}
+                  >
+                    <RemoveIcon className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <label
+                  htmlFor="quick-quote-photo"
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-sm border border-gold-500/30 px-3 py-2 font-sans text-[10px] uppercase tracking-[0.16em] text-cream-300/80 transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-gold-500/50 hover:text-cream-100 ${FOCUS_RING}`}
+                >
+                  <UploadIcon className="h-3.5 w-3.5" />
+                  Attach reference photo
+                </label>
+              )}
+              <input
+                id="quick-quote-photo"
+                type="file"
+                accept="image/*"
+                onChange={handleQuickQuoteFileChange}
+                className="sr-only"
+              />
+
+              <a
+                href={quickQuoteHref}
+                onClick={handleQuickQuoteChatClick}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`ml-auto shrink-0 rounded-sm border border-gold-500/50 px-4 py-2 font-sans text-[10px] uppercase tracking-[0.16em] text-cream-100 transition-[background-color,color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-gold-500 hover:text-ink-950 active:translate-y-0 active:scale-[0.98] active:duration-150 ${FOCUS_RING}`}
+              >
+                Chat
+              </a>
+            </div>
+
+            {quickQuoteFile && !canShareQuickQuoteFile && (
+              <p className="mt-3 font-sans text-[11px] text-cream-300/50">
+                WhatsApp will open in a new tab — attach this photo there to complete your quick quote.
+              </p>
+            )}
           </motion.div>
         </motion.div>
 
@@ -276,15 +433,39 @@ export default function ContactSection() {
 
           {status === 'success' ? (
             <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mt-7 rounded-sm border border-gold-500/30 bg-gold-500/5 px-6 py-8 text-center"
+              ref={successRef}
+              tabIndex={-1}
+              role="status"
+              initial="hidden"
+              animate="visible"
+              variants={STAGGER_CONTAINER}
+              className="mt-7 rounded-sm border border-gold-500/30 bg-gold-500/5 px-6 py-8 text-center focus:outline focus:outline-2 focus:outline-offset-4 focus:outline-gold-400 focus:rounded-sm"
             >
-              <p className="font-display text-lg text-cream-100">Thank you for contacting NK Art Gallery.</p>
-              <p className="mt-2 font-accent text-sm text-cream-300/75">
-                Your enquiry has been received successfully. We'll review your requirements and get back to you as
-                soon as possible.
-              </p>
+              <motion.div
+                variants={FADE_UP}
+                className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-gold-500/30 bg-gold-500/5 text-gold-400"
+              >
+                <CheckIcon className="h-6 w-6" />
+              </motion.div>
+              <motion.p variants={FADE_UP} className="mt-5 font-display text-2xl text-cream-100">
+                Thank you.
+              </motion.p>
+              <motion.p variants={FADE_UP} className="mt-2 font-accent text-lg italic text-gold-300">
+                Your portrait journey begins here.
+              </motion.p>
+              <motion.p variants={FADE_UP} className="mt-3 font-accent text-sm text-cream-300/75">
+                We'll personally contact you soon.
+              </motion.p>
+              <motion.a
+                variants={FADE_UP}
+                href={whatsappHref(WHATSAPP_DEFAULT_MESSAGE)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`mt-6 inline-flex items-center justify-center gap-2 rounded-sm border border-gold-500/50 px-5 py-2.5 font-sans text-[10px] uppercase tracking-[0.16em] text-cream-100 transition-[background-color,color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-gold-500 hover:text-ink-950 active:translate-y-0 active:scale-[0.98] active:duration-150 ${FOCUS_RING}`}
+              >
+                <ChatIcon className="h-4 w-4" />
+                Prefer WhatsApp? Chat now
+              </motion.a>
             </motion.div>
           ) : (
             <motion.form ref={formRef} variants={FADE_UP} onSubmit={handleSubmit} noValidate className="mt-7 space-y-4">
@@ -448,6 +629,29 @@ export default function ContactSection() {
               </button>
             </motion.form>
           )}
+
+          {/* Trust indicators */}
+          <motion.ul variants={FADE_UP} className="mt-8 flex flex-wrap gap-x-6 gap-y-3">
+            {TRUST_INDICATORS.map((item) => (
+              <li
+                key={item}
+                className="flex items-center gap-2 font-sans text-[11px] uppercase tracking-[0.12em] text-cream-300/70"
+              >
+                <CheckIcon className="h-3.5 w-3.5 shrink-0 text-gold-400" />
+                {item}
+              </li>
+            ))}
+          </motion.ul>
+
+          {/* Commission Expectations */}
+          <motion.div variants={FADE_UP} className="mt-6 rounded-sm border border-gold-500/25 bg-gold-500/5 px-6 py-5">
+            <p className="font-sans text-[10px] uppercase tracking-[0.18em] text-gold-400">Commission Expectations</p>
+            <p className="mt-2 font-accent text-sm text-cream-300/80">
+              Most portraits are completed within 7–14 business days. We'll personally confirm every detail with
+              you before we begin, and keep you updated by phone or WhatsApp as your portrait takes shape — with a
+              final note once it's packed and on its way.
+            </p>
+          </motion.div>
         </motion.div>
       </div>
 
@@ -462,19 +666,45 @@ export default function ContactSection() {
         <motion.h3 variants={FADE_UP} className="font-display text-xl text-cream-100 sm:text-2xl">
           Commission Process
         </motion.h3>
-        <motion.div variants={FADE_UP} className="mt-10 flex flex-col items-center gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-4">
-          {PROCESS_STEPS.map((step, i) => (
-            <div key={step.title} className="flex flex-col items-center gap-6 lg:flex-row">
-              <div className="flex max-w-[180px] flex-col items-center gap-3 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-full border border-gold-500/30 bg-gold-500/5 text-gold-400">
-                  {step.icon}
-                </div>
-                <p className="font-display text-base text-cream-100">{step.title}</p>
-                <p className="font-accent text-[13px] leading-snug text-cream-300/65">{step.description}</p>
+        <motion.div
+          variants={STAGGER_CONTAINER}
+          className="mt-10 flex flex-col items-center gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-4"
+        >
+          {PROCESS_STEPS.map((step, i) => {
+            const isStepOpen = openSteps.has(i)
+            return (
+              <div key={step.title} className="flex flex-col items-center gap-6 lg:flex-row">
+                <motion.div variants={FADE_UP} className="flex max-w-[180px] flex-col items-center text-center">
+                  <button
+                    type="button"
+                    onClick={() => toggleStep(i)}
+                    aria-expanded={isStepOpen}
+                    className={`flex flex-col items-center gap-3 rounded-sm px-2 py-1 transition-colors duration-200 active:bg-gold-500/5 ${FOCUS_RING}`}
+                  >
+                    <div className="flex h-14 w-14 items-center justify-center rounded-full border border-gold-500/30 bg-gold-500/5 text-gold-400">
+                      {step.icon}
+                    </div>
+                    <p className="font-display text-base text-cream-100">{step.title}</p>
+                    <p className="font-accent text-[13px] leading-snug text-cream-300/65">{step.description}</p>
+                    <span
+                      aria-hidden="true"
+                      className={`font-sans text-base leading-none text-gold-400 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${isStepOpen ? 'rotate-45' : ''}`}
+                    >
+                      +
+                    </span>
+                  </button>
+                  <div
+                    className={`grid w-full overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${isStepOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+                  >
+                    <div className="min-h-0">
+                      <p className="pt-1 font-sans text-[11px] uppercase tracking-[0.1em] text-gold-400/80">{step.detail}</p>
+                    </div>
+                  </div>
+                </motion.div>
+                {i < PROCESS_STEPS.length - 1 && <StepConnector />}
               </div>
-              {i < PROCESS_STEPS.length - 1 && <StepArrow />}
-            </div>
-          ))}
+            )
+          })}
         </motion.div>
       </motion.div>
 

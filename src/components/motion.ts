@@ -18,12 +18,13 @@ export const IMAGE_REVEAL = {
 }
 
 /**
- * Ref callback for plain (non-Motion) <img> elements: fades the image in the
- * instant it actually finishes loading, instead of the browser "popping" it
- * in abruptly once bytes arrive after the surrounding section has already
- * scrolled into view. Checks `.complete` immediately in case the image was
- * served from cache and loaded before this ref ever attached.
+ * Companion scrim for images that reveal via Motion's own hidden/visible
+ * variants (as opposed to a load-triggered fade — see useArtworkReveal for
+ * that case): a dark veil that starts opaque and fades away on the same
+ * trigger as the image itself, so the image feels unveiled rather than
+ * simply faded in.
  */
-export function fadeInOnLoad(el: HTMLImageElement | null) {
-  if (el?.complete) el.style.opacity = '1'
+export const IMAGE_SCRIM = {
+  hidden: { opacity: 1 },
+  visible: { opacity: 0, transition: { duration: 0.9, ease: EASE_LUXE } },
 }

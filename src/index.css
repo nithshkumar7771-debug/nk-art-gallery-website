@@ -87,6 +87,12 @@ body {
   background: radial-gradient(120% 90% at 50% 46%, transparent 48%, rgba(14, 10, 6, 0.32) 88%, rgba(8, 6, 4, 0.58) 100%);
 }
 
+/* Per-room ambient glow — deliberately slow so a room change reads as the
+   light settling in, not an effect switching on. */
+.room-ambience {
+  transition: opacity 2800ms ease-out;
+}
+
 .grain-overlay {
   opacity: 0.05;
   mix-blend-mode: overlay;
@@ -185,5 +191,9 @@ body {
   .shimmer-sweep,
   .mouse-wheel {
     animation: none !important;
+  }
+
+  .room-ambience {
+    transition-duration: 300ms;
   }
 }

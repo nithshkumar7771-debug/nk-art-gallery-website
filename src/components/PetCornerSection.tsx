@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import { Link } from 'react-router-dom'
 import AmbientVideo from './AmbientVideo'
 import petPosterJpg from '../assets/rooms/pet-corner-poster.jpg'
 import petPosterWebp from '../assets/rooms/pet-corner-poster.webp'
@@ -39,12 +40,12 @@ export default function PetCornerSection() {
           From loyal companions to cherished friends — portraits that capture the personality only they have.
         </motion.p>
         <motion.div variants={FADE_UP} className="mt-7">
-          <a
-            href="#order-desk"
+          <Link
+            to="/order"
             className={`inline-block rounded-sm bg-gold-500 px-7 py-3 font-sans text-[10.5px] font-medium uppercase tracking-[0.2em] text-ink-950 transition-[background-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-gold-400 hover:shadow-[0_0_30px_-5px_rgba(201,162,39,0.6)] active:translate-y-0 active:scale-[0.98] active:duration-150 ${FOCUS_RING}`}
           >
             Commission Yours
-          </a>
+          </Link>
         </motion.div>
       </motion.div>
     </section>

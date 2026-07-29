@@ -1,9 +1,10 @@
 import { motion } from 'motion/react'
 import { Icon } from './icons'
-import { FADE_UP, IMAGE_REVEAL, STAGGER_CONTAINER } from './motion'
+import { FADE_UP, IMAGE_REVEAL, IMAGE_SCRIM, STAGGER_CONTAINER } from './motion'
 import portraitWebp320 from '../assets/rooms/about-portrait-320.webp'
 import portraitWebp437 from '../assets/rooms/about-portrait-437.webp'
 import portraitJpg437 from '../assets/rooms/about-portrait-437.jpg'
+import { ARTWORK_TRIGGER_CLASS, useGalleryLightbox } from '../context/GalleryLightboxContext'
 
 const FOCUS_RING =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-400 focus-visible:rounded-sm'
@@ -25,6 +26,7 @@ function Divider() {
 }
 
 export default function AboutArtistSection() {
+  const { openLightbox } = useGalleryLightbox()
   const edgeFade = {
     WebkitMaskImage: 'radial-gradient(ellipse 60% 55% at center, black 55%, transparent 100%)',
     maskImage: 'radial-gradient(ellipse 60% 55% at center, black 55%, transparent 100%)',
@@ -46,17 +48,29 @@ export default function AboutArtistSection() {
             aria-hidden="true"
           />
           <div className="relative aspect-[3/4] w-full max-w-sm lg:max-w-none lg:aspect-auto lg:h-full" style={edgeFade}>
-            <picture>
-              <source type="image/webp" srcSet={`${portraitWebp320} 320w, ${portraitWebp437} 437w`} sizes="(min-width: 1024px) 45vw, 384px" />
-              <motion.img
-                variants={IMAGE_REVEAL}
-                src={portraitJpg437}
-                alt="Graphite pencil portrait of Nithish Kumar, founder and artist of NK Art Gallery, wearing glasses and a light button-up shirt."
-                className="h-full w-full object-cover"
-                loading="lazy"
-                decoding="async"
+            <button
+              type="button"
+              onClick={() => openLightbox('about-artist')}
+              aria-label="View full artwork: portrait of Nithish Kumar"
+              className={ARTWORK_TRIGGER_CLASS}
+            >
+              <picture>
+                <source type="image/webp" srcSet={`${portraitWebp320} 320w, ${portraitWebp437} 437w`} sizes="(min-width: 1024px) 45vw, 384px" />
+                <motion.img
+                  variants={IMAGE_REVEAL}
+                  src={portraitJpg437}
+                  alt="Graphite pencil portrait of Nithish Kumar, founder and artist of NK Art Gallery, wearing glasses and a light button-up shirt."
+                  className="h-full w-full object-cover"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
+              <motion.div
+                variants={IMAGE_SCRIM}
+                className="pointer-events-none absolute inset-0 bg-ink-950"
+                aria-hidden="true"
               />
-            </picture>
+            </button>
           </div>
         </motion.div>
 

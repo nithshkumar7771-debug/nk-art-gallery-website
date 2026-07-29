@@ -14,6 +14,6 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   ...(process.env.VERCEL ? {} : { cacheDir: 'C:/Users/niths/.vite-cache/nk-art-gallery' }),
   optimizeDeps: {
-    include: ['react', 'react-dom', 'react-dom/client', 'motion/react'],
+    include: ['react', 'react-dom', 'react-dom/client', 'motion/react', 'react-router-dom'],
   },
 })
