@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Analytics } from '@vercel/analytics/react'
 import HouseAtmosphere from './components/HouseAtmosphere'
 import Sidebar from './components/Sidebar'
 import TrustStrip from './components/TrustStrip'
@@ -49,6 +50,7 @@ function App() {
           <TransitionOverlay />
         </div>
       </GalleryLightboxProvider>
+      <Analytics />
     </MotionConfig>
   )
 }
