@@ -66,19 +66,29 @@ function CheckIcon({ className }: { className?: string }) {
   )
 }
 
-function RemoveIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" className={className} aria-hidden="true">
-      <path d="M6 6l12 12M18 6 6 18" />
-    </svg>
-  )
-}
-
 const WHATSAPP_NUMBER = '919551461004'
-const WHATSAPP_DEFAULT_MESSAGE = 'Hello NK Art Gallery, I would like to enquire about a custom portrait.'
 
 function whatsappHref(message: string) {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
+}
+
+function buildChatWithArtistMessage(referenceId: string) {
+  return `Hi Nithish,\nI've already submitted my portrait enquiry through your website.\nReference ID:\n${referenceId}\nI'm looking forward to discussing my artwork.\nThank you.`
+}
+
+const WHATSAPP_REFERENCE_PHOTO_MESSAGE =
+  'Hi NK Art Gallery,\nI would like to enquire about a portrait.\nI will share my reference photo here.'
+
+/** No backend, so the enquiry's reference ID is derived deterministically
+ * from the submission timestamp — it only needs to identify the enquiry
+ * and match exactly between the confirmation screen and the WhatsApp
+ * message, not be a real database key. */
+function generateReferenceId() {
+  const now = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const datePart = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`
+  const timePart = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
+  return `NK-${datePart}-${timePart}`
 }
 
 function StepConnector() {
@@ -95,7 +105,7 @@ const PROCESS_STEPS: { icon: ReactNode; title: string; description: string; deta
     icon: <UploadIcon className="h-6 w-6" />,
     title: 'Share Photo',
     description: 'Send the photo you’d like turned into a portrait.',
-    detail: 'Takes a minute — attach it here or over WhatsApp.',
+    detail: 'Takes a minute — send it to us on WhatsApp.',
   },
   {
     icon: <DiscussIcon className="h-6 w-6" />,
@@ -125,6 +135,8 @@ const TRUST_INDICATORS = [
   'Personal Artist Support',
 ]
 
+const STATUS_CARDS = ['Commission Details Received', 'Artist Will Contact You Soon']
+
 const FAQS: { question: string; answer: string }[] = [
   {
     question: 'How long does a portrait take?',
@@ -148,11 +160,11 @@ const FAQS: { question: string; answer: string }[] = [
   },
   {
     question: 'Is my photo kept private and secure?',
-    answer: 'Yes. Any photo you share — through this form or over WhatsApp — is used only to create your portrait and is handled with the same care and privacy described throughout our site.',
+    answer: 'Yes. Any photo you share with us on WhatsApp is used only to create your portrait and is handled with the same care and privacy described throughout our site.',
   },
   {
-    question: 'Can I get a quick price estimate before filling out the form?',
-    answer: 'Yes — use "Attach reference photo" next to our WhatsApp card above to send your photo directly and get personalized guidance before committing to the full enquiry.',
+    question: 'How do I send my reference photo?',
+    answer: "Use the \"Send Reference Photo on WhatsApp\" button near the enquiry form — it opens a chat with us where you can attach your photo directly. Then fill in the enquiry form with your details so we have everything we need.",
   },
 ]
 
@@ -212,9 +224,7 @@ export default function ContactSection() {
   const [status, setStatus] = useState<SubmitStatus>('idle')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [messageLength, setMessageLength] = useState(0)
-  const [quickQuoteFile, setQuickQuoteFile] = useState<File | null>(null)
-  const [quickQuotePreviewUrl, setQuickQuotePreviewUrl] = useState<string | null>(null)
-  const [canShareQuickQuoteFile, setCanShareQuickQuoteFile] = useState(false)
+  const [referenceId, setReferenceId] = useState<string | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const successRef = useRef<HTMLDivElement>(null)
 
@@ -239,43 +249,6 @@ export default function ContactSection() {
       return next
     })
   }
-
-  useEffect(() => {
-    if (!quickQuoteFile) {
-      setQuickQuotePreviewUrl(null)
-      return
-    }
-    const url = URL.createObjectURL(quickQuoteFile)
-    setQuickQuotePreviewUrl(url)
-    return () => URL.revokeObjectURL(url)
-  }, [quickQuoteFile])
-
-  function handleQuickQuoteFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0] ?? null
-    setQuickQuoteFile(file)
-    setCanShareQuickQuoteFile(
-      !!file && typeof navigator !== 'undefined' && 'canShare' in navigator && navigator.canShare({ files: [file] }),
-    )
-  }
-
-  async function handleQuickQuoteChatClick(e: React.MouseEvent<HTMLAnchorElement>) {
-    if (quickQuoteFile && canShareQuickQuoteFile) {
-      e.preventDefault()
-      try {
-        await navigator.share({
-          files: [quickQuoteFile],
-          text: "Hi NK Art Gallery! I'd like a quick quote for a custom portrait — I've attached my reference photo.",
-        })
-      } catch {
-        // User cancelled the share sheet or it failed — no error UI needed.
-      }
-    }
-  }
-
-  const quickQuoteMessage = quickQuoteFile
-    ? `Hi NK Art Gallery! I'd like a quick quote for a custom portrait. I have a reference photo (${quickQuoteFile.name}) ready to send in this chat.`
-    : WHATSAPP_DEFAULT_MESSAGE
-  const quickQuoteHref = whatsappHref(quickQuoteMessage)
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -304,8 +277,19 @@ export default function ContactSection() {
     setErrors({})
     setStatus('sending')
     try {
+      // emailjs.sendForm reads the form's current field values to build the
+      // request, so the reset below must only happen once that call has
+      // resolved successfully — resetting any earlier would submit an empty
+      // enquiry. The form element itself is about to unmount in favor of the
+      // success screen, but it's still mounted for the rest of this
+      // synchronous block, so .reset() (and clearing the state that mirrors
+      // its uncontrolled fields) correctly clears it before that swap, ready
+      // for a fresh, empty form if the visitor ever returns to this section.
       await emailjs.sendForm(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, form, { publicKey: EMAILJS_PUBLIC_KEY })
+      setReferenceId(generateReferenceId())
       setStatus('success')
+      form.reset()
+      setMessageLength(0)
     } catch {
       setStatus('error')
     }
@@ -357,68 +341,6 @@ export default function ContactSection() {
           <motion.div variants={FADE_UP} className="mt-8 rounded-sm border border-gold-500/25 bg-gold-500/5 px-6 py-5">
             <p className="font-accent text-base italic text-cream-100/90">"Every portrait begins with a conversation."</p>
           </motion.div>
-
-          {/* WhatsApp Quick Quote card */}
-          <motion.div
-            variants={FADE_UP}
-            className="mt-8 rounded-sm border border-gold-500/25 px-6 py-5"
-          >
-            <div className="flex items-center gap-4">
-              <ChatIcon className="h-7 w-7 shrink-0 text-gold-400" />
-              <div className="flex-1">
-                <p className="font-accent text-base text-cream-100">Want a quick quote?</p>
-                <p className="font-accent text-sm text-cream-300/70">Attach a reference photo and chat with us on WhatsApp.</p>
-              </div>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              {quickQuotePreviewUrl && quickQuoteFile ? (
-                <div className="flex items-center gap-2 rounded-sm border border-gold-500/25 bg-ink-950/40 py-1.5 pl-1.5 pr-3">
-                  <img src={quickQuotePreviewUrl} alt="" className="h-8 w-8 rounded-sm object-cover" />
-                  <span className="max-w-[120px] truncate font-sans text-[11px] text-cream-300/80">{quickQuoteFile.name}</span>
-                  <button
-                    type="button"
-                    onClick={() => setQuickQuoteFile(null)}
-                    aria-label="Remove attached photo"
-                    className={`text-cream-300/50 transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-gold-400 ${FOCUS_RING}`}
-                  >
-                    <RemoveIcon className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ) : (
-                <label
-                  htmlFor="quick-quote-photo"
-                  className={`inline-flex cursor-pointer items-center gap-2 rounded-sm border border-gold-500/30 px-3 py-2 font-sans text-[10px] uppercase tracking-[0.16em] text-cream-300/80 transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-gold-500/50 hover:text-cream-100 ${FOCUS_RING}`}
-                >
-                  <UploadIcon className="h-3.5 w-3.5" />
-                  Attach reference photo
-                </label>
-              )}
-              <input
-                id="quick-quote-photo"
-                type="file"
-                accept="image/*"
-                onChange={handleQuickQuoteFileChange}
-                className="sr-only"
-              />
-
-              <a
-                href={quickQuoteHref}
-                onClick={handleQuickQuoteChatClick}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`ml-auto shrink-0 rounded-sm border border-gold-500/50 px-4 py-2 font-sans text-[10px] uppercase tracking-[0.16em] text-cream-100 transition-[background-color,color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-gold-500 hover:text-ink-950 active:translate-y-0 active:scale-[0.98] active:duration-150 ${FOCUS_RING}`}
-              >
-                Chat
-              </a>
-            </div>
-
-            {quickQuoteFile && !canShareQuickQuoteFile && (
-              <p className="mt-3 font-sans text-[11px] text-cream-300/50">
-                WhatsApp will open in a new tab — attach this photo there to complete your quick quote.
-              </p>
-            )}
-          </motion.div>
         </motion.div>
 
         <motion.div
@@ -431,11 +353,12 @@ export default function ContactSection() {
             Send an Enquiry
           </motion.h3>
 
-          {status === 'success' ? (
+          {status === 'success' && referenceId ? (
             <motion.div
               ref={successRef}
               tabIndex={-1}
               role="status"
+              aria-live="polite"
               initial="hidden"
               animate="visible"
               variants={STAGGER_CONTAINER}
@@ -448,27 +371,66 @@ export default function ContactSection() {
                 <CheckIcon className="h-6 w-6" />
               </motion.div>
               <motion.p variants={FADE_UP} className="mt-5 font-display text-2xl text-cream-100">
-                Thank you.
+                Thank You.
               </motion.p>
-              <motion.p variants={FADE_UP} className="mt-2 font-accent text-lg italic text-gold-300">
-                Your portrait journey begins here.
-              </motion.p>
-              <motion.p variants={FADE_UP} className="mt-3 font-accent text-sm text-cream-300/75">
-                We'll personally contact you soon.
-              </motion.p>
+              <motion.div variants={FADE_UP} className="mx-auto mt-3 max-w-sm space-y-2">
+                <p className="font-accent text-sm text-cream-300/75">Your enquiry has been successfully received.</p>
+                <p className="font-accent text-sm text-cream-300/75">
+                  Your commission details have been securely delivered to NK Art Gallery.
+                </p>
+                <p className="font-accent text-sm text-cream-300/75">
+                  We'll personally review your request and contact you shortly.
+                </p>
+              </motion.div>
+
+              <motion.div
+                variants={FADE_UP}
+                className="mx-auto mt-5 inline-flex flex-col items-center gap-1 rounded-sm border border-gold-500/25 bg-ink-950/40 px-5 py-3"
+              >
+                <p className="font-sans text-[10px] uppercase tracking-[0.18em] text-cream-300/50">Reference ID</p>
+                <p className="font-sans text-sm tracking-[0.08em] text-gold-300">{referenceId}</p>
+              </motion.div>
+
+              <motion.div variants={FADE_UP} className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {STATUS_CARDS.map((label) => (
+                  <div
+                    key={label}
+                    className="flex items-center justify-center gap-2 rounded-sm border border-gold-500/25 bg-gold-500/5 px-3 py-3"
+                  >
+                    <CheckIcon className="h-4 w-4 shrink-0 text-gold-400" />
+                    <span className="font-sans text-[10.5px] uppercase tracking-[0.08em] text-cream-100/90">{label}</span>
+                  </div>
+                ))}
+              </motion.div>
+
               <motion.a
                 variants={FADE_UP}
-                href={whatsappHref(WHATSAPP_DEFAULT_MESSAGE)}
+                href={whatsappHref(buildChatWithArtistMessage(referenceId))}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`mt-6 inline-flex items-center justify-center gap-2 rounded-sm border border-gold-500/50 px-5 py-2.5 font-sans text-[10px] uppercase tracking-[0.16em] text-cream-100 transition-[background-color,color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-gold-500 hover:text-ink-950 active:translate-y-0 active:scale-[0.98] active:duration-150 ${FOCUS_RING}`}
+                className={`mt-6 flex w-full items-center justify-center gap-2 rounded-sm bg-gold-500 px-7 py-3 font-sans text-[10.5px] font-medium uppercase tracking-[0.2em] text-ink-950 transition-[background-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-gold-400 hover:shadow-[0_0_30px_-5px_rgba(201,162,39,0.6)] active:translate-y-0 active:scale-[0.98] active:duration-150 ${FOCUS_RING}`}
               >
                 <ChatIcon className="h-4 w-4" />
-                Prefer WhatsApp? Chat now
+                Chat with the Artist
               </motion.a>
             </motion.div>
           ) : (
-            <motion.form ref={formRef} variants={FADE_UP} onSubmit={handleSubmit} noValidate className="mt-7 space-y-4">
+            <>
+              <motion.a
+                variants={FADE_UP}
+                href={whatsappHref(WHATSAPP_REFERENCE_PHOTO_MESSAGE)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`mt-7 flex w-full items-center justify-center gap-2 rounded-sm bg-gold-500 px-7 py-3 font-sans text-[10.5px] font-medium uppercase tracking-[0.2em] text-ink-950 transition-[background-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-gold-400 hover:shadow-[0_0_30px_-5px_rgba(201,162,39,0.6)] active:translate-y-0 active:scale-[0.98] active:duration-150 ${FOCUS_RING}`}
+              >
+                <ChatIcon className="h-4 w-4" />
+                Send Reference Photo on WhatsApp
+              </motion.a>
+              <motion.p variants={FADE_UP} className="mt-3 text-center font-sans text-[11px] text-cream-300/60">
+                Then fill in your details below so we have everything we need.
+              </motion.p>
+
+              <motion.form ref={formRef} variants={FADE_UP} onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
               <div>
                 <input
                   required
@@ -627,7 +589,8 @@ export default function ContactSection() {
               >
                 {status === 'sending' ? 'Sending…' : 'Begin Your Commission'}
               </button>
-            </motion.form>
+              </motion.form>
+            </>
           )}
 
           {/* Trust indicators */}
