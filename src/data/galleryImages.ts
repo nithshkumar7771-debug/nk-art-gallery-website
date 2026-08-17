@@ -10,6 +10,10 @@ import familyWebp640 from '../assets/rooms/family-room-640.webp'
 import familyWebp1024 from '../assets/rooms/family-room-1024.webp'
 import familyWebp1536 from '../assets/rooms/family-room-1536.webp'
 import familyJpg1536 from '../assets/rooms/family-room-1536.jpg'
+import mountainRetreatWebp320 from '../assets/rooms/mountain-retreat-320.webp'
+import mountainRetreatWebp640 from '../assets/rooms/mountain-retreat-640.webp'
+import mountainRetreatWebp1170 from '../assets/rooms/mountain-retreat-1170.webp'
+import mountainRetreatJpg1170 from '../assets/rooms/mountain-retreat-1170.jpg'
 import coupleWebp640 from '../assets/rooms/couple-room-640.webp'
 import coupleWebp1024 from '../assets/rooms/couple-room-1024.webp'
 import coupleWebp1536 from '../assets/rooms/couple-room-1536.webp'
@@ -50,6 +54,12 @@ export const GALLERY_IMAGES: GalleryImage[] = [
     webpSrcSet: `${familyWebp640} 640w, ${familyWebp1024} 1024w, ${familyWebp1536} 1536w`,
     fallbackSrc: familyJpg1536,
     alt: 'A cozy family room with five framed graphite portraits above a lit fireplace mantel — a large central family portrait flanked by sibling and individual portraits — with a sofa, armchairs, and a bookshelf.',
+  },
+  {
+    id: 'mountain-retreat',
+    webpSrcSet: `${mountainRetreatWebp320} 320w, ${mountainRetreatWebp640} 640w, ${mountainRetreatWebp1170} 1170w`,
+    fallbackSrc: mountainRetreatJpg1170,
+    alt: "'Mountain Retreat' — a framed graphite pencil sketch of a lakeside gazebo beneath mountain peaks, with a stone-lined path winding past pine trees and wild grasses beside a still pond, hand-drawn and signed by Nithish Kumar.",
   },
   {
     id: 'couple-room',

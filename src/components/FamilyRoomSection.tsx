@@ -4,9 +4,96 @@ import familyWebp640 from '../assets/rooms/family-room-640.webp'
 import familyWebp1024 from '../assets/rooms/family-room-1024.webp'
 import familyWebp1536 from '../assets/rooms/family-room-1536.webp'
 import familyJpg1536 from '../assets/rooms/family-room-1536.jpg'
+import mountainRetreatWebp320 from '../assets/rooms/mountain-retreat-320.webp'
+import mountainRetreatWebp640 from '../assets/rooms/mountain-retreat-640.webp'
+import mountainRetreatWebp1170 from '../assets/rooms/mountain-retreat-1170.webp'
+import mountainRetreatJpg1170 from '../assets/rooms/mountain-retreat-1170.jpg'
 import { FADE_UP, IMAGE_REVEAL, STAGGER_CONTAINER } from './motion'
 import { useArtworkReveal } from '../hooks/useArtworkReveal'
 import { ARTWORK_TRIGGER_CLASS, useGalleryLightbox } from '../context/GalleryLightboxContext'
+
+/** Framed originals hung on the Family Room's gallery wall below the room
+ * scene. Each entry renders as one framed piece in the wall grid and opens
+ * in the shared lightbox via its gallery id — add an object here (plus a
+ * matching GALLERY_IMAGES entry) to hang another artwork. */
+const WALL_ARTWORKS = [
+  {
+    id: 'mountain-retreat',
+    title: 'Mountain Retreat',
+    medium: 'Graphite on Paper',
+    aspect: 'aspect-[1170/1600]',
+    webpSrcSet: `${mountainRetreatWebp320} 320w, ${mountainRetreatWebp640} 640w, ${mountainRetreatWebp1170} 1170w`,
+    fallbackSrc: mountainRetreatJpg1170,
+    alt: "'Mountain Retreat' — a framed graphite pencil sketch of a lakeside gazebo beneath mountain peaks, with a stone-lined path winding past pine trees and wild grasses beside a still pond, hand-drawn and signed by Nithish Kumar.",
+  },
+] as const
+
+function FramedWallArtwork({ artwork }: { artwork: (typeof WALL_ARTWORKS)[number] }) {
+  const { imgRef, scrimRef, onLoad } = useArtworkReveal()
+  const { openLightbox } = useGalleryLightbox()
+
+  return (
+    <motion.figure variants={FADE_UP} className="w-full max-w-[17rem] sm:max-w-[19rem]">
+      <div className="group border border-gold-500/25 bg-ink-900 p-2.5 shadow-[0_18px_50px_-12px_rgba(0,0,0,0.85)] sm:p-3">
+        <div className={`relative w-full overflow-hidden ${artwork.aspect}`}>
+          <motion.div variants={IMAGE_REVEAL} className="relative h-full w-full">
+            <button
+              type="button"
+              onClick={() => openLightbox(artwork.id)}
+              aria-label={`View full artwork: ${artwork.title}`}
+              className={ARTWORK_TRIGGER_CLASS}
+            >
+              <picture>
+                <source type="image/webp" srcSet={artwork.webpSrcSet} sizes="304px" />
+                <img
+                  ref={imgRef}
+                  onLoad={onLoad}
+                  style={{ opacity: 0, transition: 'opacity 1.1s ease-out' }}
+                  src={artwork.fallbackSrc}
+                  alt={artwork.alt}
+                  className="h-full w-full object-cover transition-transform duration-[1200ms] ease-out will-change-transform group-hover:scale-[1.015]"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
+              <div
+                ref={scrimRef}
+                aria-hidden="true"
+                style={{ opacity: 1, transition: 'opacity 0.9s ease-out' }}
+                className="pointer-events-none absolute inset-0 bg-ink-950"
+              />
+            </button>
+          </motion.div>
+        </div>
+      </div>
+      <figcaption className="mt-4 text-center">
+        <p className="font-display text-lg text-cream-100">{artwork.title}</p>
+        <p className="mt-1 font-sans text-[10px] uppercase tracking-[0.16em] text-cream-300/60">{artwork.medium}</p>
+      </figcaption>
+    </motion.figure>
+  )
+}
+
+function FamilyWallGallery() {
+  return (
+    <motion.div
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, margin: '-100px' }}
+      variants={STAGGER_CONTAINER}
+      className="mx-auto max-w-5xl px-6 py-12 text-center sm:px-10 sm:py-14 lg:px-16"
+    >
+      <motion.p variants={FADE_UP} className="font-sans text-[11px] uppercase tracking-[0.35em] text-gold-400">
+        Original Artwork
+      </motion.p>
+      <div className="mt-8 flex flex-wrap items-start justify-center gap-10">
+        {WALL_ARTWORKS.map((artwork) => (
+          <FramedWallArtwork key={artwork.id} artwork={artwork} />
+        ))}
+      </div>
+    </motion.div>
+  )
+}
 
 const FOCUS_RING =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-400 focus-visible:rounded-sm'
@@ -96,6 +183,8 @@ export default function FamilyRoomSection() {
           <FamilyRoomCopy />
         </div>
       </div>
+
+      <FamilyWallGallery />
     </section>
   )
 }
